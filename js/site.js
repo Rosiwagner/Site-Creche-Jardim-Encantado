@@ -379,14 +379,52 @@
     db.hydrate(grid);
   }
 
+  /* ---------- Avisos importantes ---------- */
+  // aviso aparece se estiver publicado e ainda dentro da data "mostrar até" (se tiver)
+  const noticeOn = (n) => n.active !== false && (!n.until || n.until >= todayISO());
+  const isNew = (n) => n.created && (Date.now() - n.created) < 7 * 864e5;
+  async function renderNotices() {
+    const list = (await db.get('notices', [])).filter(noticeOn);
+    const sec = $('#avisos'), box = $('#noticeList');
+    sec.hidden = !list.length;
+    $('#navAvisos').hidden = !list.length; $('#navAvisosN').textContent = list.length;
+    box.classList.toggle('single', list.length === 1);
+    box.innerHTML = list.map((n) => `<article class="nt">
+        ${n.image ? `<button type="button" class="nt-img" data-nid="${n.id}" aria-label="Ampliar o aviso ${esc(n.title)}"><img data-src="${esc(n.image)}" alt="${esc(n.title)}" loading="lazy"><span class="nt-zoom">🔍 Ver aviso inteiro</span></button>` : ''}
+        <div class="nt-body">
+          ${isNew(n) ? '<span class="nt-new">Novo</span>' : ''}
+          <h3>${esc(n.title)}</h3>
+          ${n.text ? `<p>${esc(n.text).replace(/\n/g, '<br>')}</p>` : ''}
+          ${n.until ? `<p class="nt-until">Válido até ${fmtDate(n.until)}</p>` : ''}
+        </div></article>`).join('');
+    db.hydrate(box);
+    $$('[data-nid]', box).forEach((b) => b.addEventListener('click', () => {
+      const n = list.find((x) => x.id === b.dataset.nid); openLightbox([{ type: 'image', src: n.image, caption: n.title }], 0);
+    }));
+    // aviso em destaque: abre sozinho uma vez por visita (só para visitantes, não no painel)
+    const hl = list.find((n) => n.popup && n.image);
+    let seen = ''; try { seen = sessionStorage.getItem('je-aviso') || ''; } catch (e) { /* ok */ }
+    if (hl && seen !== hl.id + (hl.updated || '') && !db.isAdmin() && $('#modal').hidden) {
+      try { sessionStorage.setItem('je-aviso', hl.id + (hl.updated || '')); } catch (e) { /* ok */ }
+      setTimeout(() => {
+        if (!$('#modal').hidden) return;
+        const body = openModal('📢 Aviso importante', `<div class="nt-pop">
+          <img src="${esc(hl.image)}" alt="${esc(hl.title)}">
+          <h3>${esc(hl.title)}</h3>${hl.text ? `<p>${esc(hl.text).replace(/\n/g, '<br>')}</p>` : ''}
+          <div class="form-actions"><a class="btn btn-ghost" href="#avisos" data-close>Ver todos os avisos</a><button class="btn btn-green" type="button" data-close>Entendi</button></div></div>`, { noFocus: true });
+        $$('[data-close]', body).forEach((b) => b.addEventListener('click', closeModal));
+      }, 1200);
+    }
+  }
+
   async function renderAll() {
-    await Promise.all([renderCarousel(), renderAlbums(), renderAgenda(), renderStaff()]);
+    await Promise.all([renderCarousel(), renderNotices(), renderAlbums(), renderAgenda(), renderStaff()]);
   }
 
   Object.assign(JE, {
     $, $$, esc, money, fmtDate, parseDate, todayISO, initials, MONTHS, EVENT_TYPES, PACKAGES,
     toast, openModal, closeModal, confirmBox, openLightbox, renderAll,
-    renderCarousel, renderAlbums, renderAgenda, renderStaff
+    renderCarousel, renderNotices, renderAlbums, renderAgenda, renderStaff
   });
 
   renderPackages();

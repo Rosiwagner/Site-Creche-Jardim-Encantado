@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&family=Caveat:wght@600;700&display=swap">
-<link rel="stylesheet" href="css/style.css?v=20261202">
+<link rel="stylesheet" href="css/style.css?v=20261202b">
 <!--HEAD-END-->
 </head>
 <body>
@@ -33,6 +33,7 @@
       <a href="#agenda">Agenda</a>
       <a href="#equipe">Equipe</a>
       <a href="#contato">Contato</a>
+      <a class="nav-avisos" href="#avisos" id="navAvisos" hidden>Avisos <b id="navAvisosN"></b></a>
       <a class="nav-pm" href="#pre-matricula">Pré-Matrícula 2027</a>
       <button class="btn-admin" id="btnAdmin" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3H9z"/></svg>
@@ -53,6 +54,14 @@
       <div class="car-empty" id="carEmpty" hidden>
         <p>As fotos do carrossel aparecem aqui. Entre como administrador para adicionar até 30 fotos.</p>
       </div>
+    </div>
+  </section>
+
+  <!-- AVISOS IMPORTANTES -->
+  <section class="notices" id="avisos" aria-labelledby="avisosTitle" hidden>
+    <div class="wrap">
+      <h2 class="nt-head" id="avisosTitle"><span class="nt-bell" aria-hidden="true">📢</span> Avisos importantes</h2>
+      <div class="nt-list" id="noticeList"></div>
     </div>
   </section>
 
@@ -300,6 +309,7 @@
   <div class="admin-body">
     <nav class="admin-tabs" id="adminTabs" aria-label="Seções do painel">
       <button data-tab="carrossel" class="on">Carrossel</button>
+      <button data-tab="avisos">Avisos</button>
       <button data-tab="albuns">Álbuns</button>
       <button data-tab="eventos">Agenda</button>
       <button data-tab="equipe">Funcionários</button>
@@ -313,11 +323,11 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="js/firebase-config.js?v=20261202"></script>
-<script src="js/db.js?v=20261202"></script>
-<script src="js/site.js?v=20261202"></script>
-<script src="js/admin.js?v=20261202"></script>
-<script src="js/pre-matricula.js?v=20261202"></script>
+<script src="js/firebase-config.js?v=20261202b"></script>
+<script src="js/db.js?v=20261202b"></script>
+<script src="js/site.js?v=20261202b"></script>
+<script src="js/admin.js?v=20261202b"></script>
+<script src="js/pre-matricula.js?v=20261202b"></script>
 <!--BODY-END-->
 </body>
 </html>

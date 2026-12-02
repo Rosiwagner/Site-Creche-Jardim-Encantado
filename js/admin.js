@@ -79,7 +79,7 @@
 
   async function renderTab() {
     const p = $('#adminPanel');
-    const fn = { carrossel: tabSlides, albuns: tabAlbums, eventos: tabEvents, equipe: tabStaff, turmas: tabClasses, alunos: tabStudents, config: tabConfig }[currentTab];
+    const fn = { carrossel: tabSlides, avisos: tabNotices, albuns: tabAlbums, eventos: tabEvents, equipe: tabStaff, turmas: tabClasses, alunos: tabStudents, config: tabConfig }[currentTab];
     await fn(p);
     db.hydrate(p);
   }
@@ -380,6 +380,71 @@
     $$('#evColor .sw').forEach((b) => b.addEventListener('click', () => { $$('#evColor .sw').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', String(x === b)); }); }));
     const typeSel = $('#evType'), title = $('#evTitle');
     typeSel.addEventListener('change', () => { if (!title.value || Object.keys(EVENT_TYPES).includes(title.value)) title.value = typeSel.value === 'Outro' ? '' : typeSel.value; });
+  }
+
+  /* =======================================================
+     AVISOS IMPORTANTES
+     ======================================================= */
+  async function tabNotices(p) {
+    const list = await db.get('notices', []);
+    const today = todayISO();
+    const status = (n) => n.active === false ? 'Escondido' : (n.until && n.until < today ? 'Vencido em ' + fmtDate(n.until) : (n.until ? 'No site até ' + fmtDate(n.until) : 'No site'));
+    p.innerHTML = `
+      <div class="panel-head"><h3>Avisos importantes</h3><button class="btn btn-pink" id="ntNew" type="button">Novo aviso</button></div>
+      <p class="hint">Os avisos aparecem logo abaixo do carrossel, em destaque, e no menu do topo. Coloque uma imagem (cartaz, panfleto) e, se quiser, um texto. Com “Mostrar até”, o aviso sai do site sozinho depois dessa data. Marcando “Abrir sozinho”, o aviso aparece numa janela assim que a pessoa entra no site.</p>
+      <div class="list">${list.map((n, i) => `<div class="item" data-id="${n.id}">${mini(n.image, n.title)}
+        <div><h4>${esc(n.title)}</h4><p>${esc(status(n))}${n.popup ? ' · abre sozinho' : ''}</p></div>
+        <div class="acts"><button class="btn btn-ghost sm" data-mv="-1" type="button" ${i === 0 ? 'disabled' : ''} aria-label="Subir">↑</button>
+        <button class="btn btn-ghost sm" data-mv="1" type="button" ${i === list.length - 1 ? 'disabled' : ''} aria-label="Descer">↓</button>
+        <button class="btn btn-ghost sm" data-tg type="button">${n.active === false ? 'Mostrar' : 'Esconder'}</button>
+        <button class="btn btn-ghost sm" data-edit type="button">Editar</button>
+        <button class="btn btn-danger sm" data-del type="button">Excluir</button></div></div>`).join('') || '<p class="empty">Nenhum aviso ainda. Clique em “Novo aviso”.</p>'}</div>`;
+    $('#ntNew', p).addEventListener('click', () => noticeForm());
+    $$('.item', p).forEach((it) => {
+      const id = it.dataset.id;
+      const mutate = async (fn) => { const l = await db.get('notices', []); const i = l.findIndex((x) => x.id === id); if (i < 0) return; fn(l, i); await db.set('notices', l); await refresh(); };
+      $('[data-edit]', it).addEventListener('click', () => noticeForm(id));
+      $$('[data-mv]', it).forEach((b) => b.addEventListener('click', () => mutate((l, i) => { const j = i + Number(b.dataset.mv); if (j >= 0 && j < l.length) [l[i], l[j]] = [l[j], l[i]]; })));
+      $('[data-tg]', it).addEventListener('click', () => mutate((l, i) => { l[i].active = l[i].active === false; }));
+      $('[data-del]', it).addEventListener('click', async () => {
+        const n = (await db.get('notices', [])).find((x) => x.id === id);
+        if (!(await confirmBox(`Excluir o aviso “${n.title}”?`))) return;
+        await mutate((l, i) => { l.splice(i, 1); }); toast('Aviso excluído.');
+      });
+    });
+  }
+  async function noticeForm(id) {
+    const n = (await db.get('notices', [])).find((x) => x.id === id) || { title: '', text: '', image: '', until: '', popup: false, active: true };
+    const f = formModal(id ? 'Editar aviso' : 'Novo aviso', `
+      <div class="field"><label>Imagem do aviso (cartaz, panfleto)</label><div class="photo-pick">
+        <div class="pv nt-pv" id="ntImgPv">${n.image ? `<img data-src="${esc(n.image)}" alt="">` : 'Sem imagem'}</div>
+        <button class="btn btn-ghost sm" type="button" id="ntImgBtn">Escolher imagem</button>
+        <button class="btn btn-danger sm" type="button" id="ntImgRm" ${n.image ? '' : 'hidden'}>Remover</button>
+        <input type="hidden" id="ntImg" value="${esc(n.image)}"></div></div>
+      <div class="field"><label for="ntTitle">Título</label><input id="ntTitle" required value="${esc(n.title)}" placeholder="Ex.: Evento de Natal - venda dos ingressos"></div>
+      <div class="field"><label for="ntText">Texto (opcional)</label><textarea id="ntText" placeholder="Ex.: Lote 2 até 01/12. Garanta já o seu ingresso na secretaria.">${esc(n.text)}</textarea></div>
+      <div class="row"><div class="field"><label for="ntUntil">Mostrar até (opcional)</label><input id="ntUntil" type="date" value="${esc(n.until)}"></div>
+      <div class="field"><label class="chk"><input type="checkbox" id="ntPopup" ${n.popup ? 'checked' : ''}> Abrir sozinho quando alguém entrar no site</label>
+      <label class="chk"><input type="checkbox" id="ntActive" ${n.active === false ? '' : 'checked'}> Mostrar no site</label></div></div>`,
+    async () => {
+      const data = { title: val('ntTitle'), text: val('ntText'), image: val('ntImg'), until: val('ntUntil'),
+        popup: $('#ntPopup').checked, active: $('#ntActive').checked, updated: Date.now() };
+      if (!data.image && !data.text) { toast('Coloque uma imagem ou escreva um texto para o aviso.', true); return false; }
+      const l = await db.get('notices', []);
+      if (data.popup) l.forEach((x) => { if (x.id !== id) x.popup = false; }); // só um abre sozinho
+      if (id) Object.assign(l.find((x) => x.id === id), data);
+      else l.unshift(Object.assign({ id: db.uid('av'), created: Date.now() }, data));
+      await db.set('notices', l);
+    }, { wide: true });
+    $('#ntImgBtn').addEventListener('click', async () => {
+      const [file] = await pickFiles('image/*'); if (!file) return;
+      try {
+        const r = await db.saveUpload(file, 2000, (pct) => toast(`Enviando imagem... ${Math.round(pct * 100)}%`));
+        $('#ntImg').value = r.src; $('#ntImgPv').innerHTML = `<img src="${esc(r.src)}" alt="">`; $('#ntImgRm').hidden = false; toast('Imagem pronta. Agora clique em Salvar.');
+      } catch (e) { console.error(e); toast('Não foi possível enviar a imagem. Confira a internet e tente de novo.', true); }
+    });
+    $('#ntImgRm').addEventListener('click', () => { $('#ntImg').value = ''; $('#ntImgPv').textContent = 'Sem imagem'; $('#ntImgRm').hidden = true; });
+    return f;
   }
 
   /* =======================================================

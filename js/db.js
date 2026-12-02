@@ -7,7 +7,7 @@
    - Login do administrador: Firebase Authentication (e-mail e senha)
    ========================================================= */
 (function () {
-  const PUBLIC_KEYS = ['slides', 'albums', 'events', 'staff'];
+  const PUBLIC_KEYS = ['slides', 'albums', 'events', 'staff', 'notices'];
   const PRIVATE_KEYS = ['classes', 'students'];
   const cache = new Map();
   const failed = new Set(); // chaves que não conseguimos ler do Firebase
@@ -50,6 +50,7 @@
       { id: 'e_cri', title: 'Dia das Crianças', type: 'Dia das Crianças', date: '2027-10-12', time: '', description: note, albumId: '' }
     ],
     staff: [],
+    notices: [],
     classes: [],
     students: []
   };
