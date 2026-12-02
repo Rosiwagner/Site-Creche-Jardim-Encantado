@@ -678,3 +678,24 @@ table.pay input { font: inherit; width: 110px; padding: 4px 6px; border: 2px sol
   .orbit-ring .person .ph { width: 92px; height: 92px; }
   .person.boss { width: min(100%, 260px); }
 }
+
+/* ---------- Calendário de dezembro: arte de Natal (as peças ficam sobre o calendário desenhado) ---------- */
+.calart.xmas { aspect-ratio: 1 / 1; background: url("../img/cal-natal.jpg") center / 100% 100% no-repeat, #f4e9dc; }
+.calart.xmas .ca-plaque { display: none; }
+.calart.xmas .ca-ribbon {
+  left: 39.6%; width: 43.6%; top: 9.1%; height: 7.8%; padding: 0 1cqw;
+  background: linear-gradient(180deg, #2a7a3e, #145128); border: .35cqw solid #e2bb55; border-radius: 3cqw; box-shadow: 0 .5cqw 0 #0e3b1c;
+}
+.calart.xmas .ca-ribbon h3 { font-size: 5.6cqw; text-shadow: 0 .3cqw 0 rgba(0,0,0,.25); }
+.calart.xmas .ca-ribbon button { width: 4.6cqw; height: 4.6cqw; font-size: 3.2cqw; }
+.calart.xmas .ca-grid { left: 35.4%; width: 54%; top: 18.1%; height: 25.1%; border-color: #145128; }
+.calart.xmas .ca-grid .ch { background: #145128; font-size: 2.5cqw; }
+.calart.xmas .ca-grid .cd b { font-size: 2.6cqw; }
+.calart.xmas .ca-list {
+  left: 35.4%; width: 61.6%; top: 50.9%; height: 43.3%;
+  background: #fffaf0; border-color: #d9ad55; padding: .8cqw 1.8cqw;
+}
+.calart.xmas .lg-row { padding: .3cqw 0; }
+.calart.xmas .lg-title { font-size: 2.35cqw; line-height: 1.15; }
+.calart.xmas .lg-day { font-size: 2.5cqw; }
+.calart.xmas .lg-ic { font-size: 2.6cqw; }

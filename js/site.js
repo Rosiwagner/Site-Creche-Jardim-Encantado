@@ -301,6 +301,8 @@
     });
 
     $('#calTitle').textContent = MONTHS[m].replace(/^./, (c) => c.toUpperCase()) + '/' + y;
+    // dezembro ganha a arte de Natal; os outros meses continuam com o fundo florido
+    const art = $('.calart'); if (art) art.classList.toggle('xmas', m === 11);
     const first = new Date(y, m, 1).getDay();
     const days = new Date(y, m + 1, 0).getDate();
     const today = todayISO();
