@@ -1,0 +1,33 @@
+/* Contrato de matrícula: mesma aparência na tela (editor) e na impressão (A4) */
+.ct-doc { font-family: Arial, Helvetica, sans-serif; font-size: 10.5pt; line-height: 1.38; color: #111; background: #fff; text-align: justify; }
+.ct-doc p { margin: 0 0 6px; }
+.ct-doc h1 { font-size: 11.5pt; text-align: center; text-decoration: underline; margin: 10px 0 8px; line-height: 1.35; }
+.ct-doc h2 { font-size: 10.5pt; margin: 12px 0 6px; }
+.ct-head { display: flex; align-items: center; justify-content: center; gap: 22px; text-align: center; font-size: 9pt; line-height: 1.35; margin-bottom: 6px; }
+.ct-head img { width: 150px; height: auto; }
+.ct-box { width: 100%; border-collapse: collapse; margin: 0 0 6px; table-layout: fixed; }
+.ct-box td { border: 1px solid #555; padding: 2px 6px 3px; vertical-align: top; font-size: 9.5pt; text-align: left; }
+.ct-box td:last-child { width: 24%; }
+.ct-box small { display: block; font-size: 7.5pt; color: #333; background: #e6f3fb; margin: -2px -6px 2px; padding: 1px 6px; border-bottom: 1px solid #c9dfec; }
+.ct-box b { display: block; font-style: italic; color: #1d4f9a; font-size: 10.5pt; min-height: 1.2em; text-transform: uppercase; }
+.ct-tab { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 9pt; text-align: center; }
+.ct-tab caption { font-weight: 700; font-size: 9pt; margin-bottom: 4px; }
+.ct-tab th, .ct-tab td { border: 1px solid #555; padding: 4px; }
+.ct-tab th { background: #eef6e8; }
+.ct-date { text-align: center; margin: 16px 0 26px !important; }
+.ct-sign { text-align: center; font-size: 9.5pt; margin: 0 auto 22px; width: 78%; }
+.ct-sign span { display: block; border-top: 1px solid #111; margin-bottom: 3px; height: 26px; }
+.ct-ok { margin-top: 10px !important; }
+.ct-wit { margin-bottom: 14px !important; }
+.ct-page { border-top: 2px dashed #bbb; margin: 18px -10px; }
+
+/* impressão */
+@page { size: A4; margin: 14mm 14mm 16mm; }
+body.ct-print { margin: 0; background: #fff; }
+body.ct-print .ct-doc { max-width: 182mm; margin: 0 auto; }
+@media print {
+  .ct-page { border: 0; margin: 0; break-after: page; page-break-after: always; }
+  .ct-box, .ct-tab, .ct-sign { break-inside: avoid; }
+  .ct-box small, .ct-tab th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+.ct-box b.lc { text-transform: none; }

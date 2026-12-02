@@ -56,9 +56,12 @@
   };
   const clone = (v) => JSON.parse(JSON.stringify(v));
 
+  // 'x:nome' = documento privado avulso (contrato de um aluno, configurações...)
+  const isPrivate = (key) => PRIVATE_KEYS.includes(key) || String(key).startsWith('x:');
   function docRef(key) {
     if (PUBLIC_KEYS.includes(key)) return F.doc(fs, 'site', key);
     if (PRIVATE_KEYS.includes(key)) return F.doc(fs, 'private', key);
+    if (String(key).startsWith('x:')) return F.doc(fs, 'private', key.slice(2));
     return null;
   }
 
@@ -75,7 +78,7 @@
       await new Promise((resolve) => {
         let first = true;
         F.onAuthStateChanged(auth, (u) => {
-          if (!u) PRIVATE_KEYS.forEach((k) => cache.delete(k));
+          if (!u) [...cache.keys()].filter(isPrivate).forEach((k) => cache.delete(k));
           authListeners.forEach((fn) => { try { fn(u); } catch (e) { console.error(e); } });
           if (first) { first = false; resolve(); }
         });
@@ -91,7 +94,7 @@
     const def = DEFAULTS[key] !== undefined ? DEFAULTS[key] : fallback;
     const ref = ready && docRef(key);
     if (!ref) return clone(def === undefined ? null : def);
-    if (PRIVATE_KEYS.includes(key) && !isAdmin()) return clone(def);
+    if (isPrivate(key) && !isAdmin()) return clone(def);
     try {
       const snap = await Promise.race([F.getDoc(ref), new Promise((_, rej) => setTimeout(() => rej(new Error('demorou demais')), 7000))]);
       const v = snap.exists() ? (snap.data().items || []) : def;
@@ -169,6 +172,36 @@
     return { src: res.secure_url, type: isVideo ? 'video' : 'image' };
   }
 
+  /* ---------- Documentos dos alunos (privados) ----------
+     Ficam no Firestore, na parte privada (só o administrador lê), e não no Cloudinary,
+     porque são documentos pessoais. Cada arquivo é dividido em pedaços de até ~900 KB. */
+  const CHUNK = 900000;
+  const blobToDataURL = (b) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
+  async function putFile(file, onProgress) {
+    if (!ready || !isAdmin()) throw new Error('Entre como administrador para enviar arquivos');
+    const isImg = /^image\//.test(file.type) && !/gif|svg/.test(file.type);
+    const blob = isImg ? await shrinkImage(file, 1800) : file;
+    if (blob.size > 7 * 1024 * 1024) throw Object.assign(new Error('Arquivo maior que 7 MB'), { code: 'file/too-big' });
+    const data = await blobToDataURL(blob);
+    const id = uid('doc');
+    const n = Math.ceil(data.length / CHUNK);
+    for (let i = 0; i < n; i++) {
+      await F.setDoc(F.doc(fs, 'private', id + '_' + i), { d: data.slice(i * CHUNK, (i + 1) * CHUNK) });
+      if (onProgress) onProgress((i + 1) / n);
+    }
+    return { id, n, name: file.name || 'arquivo', type: isImg ? 'image/jpeg' : (file.type || 'application/octet-stream'), size: blob.size, at: new Date().toISOString().slice(0, 10) };
+  }
+  async function fileURL(meta) {
+    const parts = [];
+    for (let i = 0; i < meta.n; i++) { const s = await F.getDoc(F.doc(fs, 'private', meta.id + '_' + i)); parts.push(s.exists() ? s.data().d : ''); }
+    const res = await fetch(parts.join(''));
+    return URL.createObjectURL(await res.blob());
+  }
+  async function delFile(meta) {
+    if (!meta || !meta.id) return;
+    for (let i = 0; i < meta.n; i++) { try { await F.deleteDoc(F.doc(fs, 'private', meta.id + '_' + i)); } catch (e) { console.warn(e); } }
+  }
+
   /* Sem servidor, o site não consegue apagar arquivos do Cloudinary.
      A foto sai do site; o arquivo continua no painel do Cloudinary (pasta jardim-encantado). */
   async function delMedia() { /* nada a fazer */ }
@@ -199,7 +232,7 @@
 
   window.JE = window.JE || {};
   window.JE.db = {
-    init, get, set, uid, url, hydrate, saveUpload, delMedia,
+    init, get, set, uid, url, hydrate, saveUpload, delMedia, putFile, fileURL, delFile,
     isAdmin, adminEmail, login, logout, sendReset, changePassword, onAuth,
     isOnline: () => ready
   };

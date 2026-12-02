@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Contrato</title>
+<link rel="stylesheet" href="css/contrato.css?v=20261202c">
+<style>
+  .bar { position: sticky; top: 0; background: #1f6b3a; color: #fff; padding: 10px 16px; display: flex; gap: 10px; align-items: center; justify-content: center; font-family: Arial, sans-serif; }
+  .bar button { font: inherit; font-weight: 700; border: 0; border-radius: 999px; padding: 8px 18px; cursor: pointer; background: #f6c12c; color: #3b2e00; }
+  body { background: #e9e9e9; }
+  body .ct-doc { background: #fff; padding: 14mm; margin: 16px auto; box-shadow: 0 2px 12px rgba(0,0,0,.15); }
+  @media print { .bar { display: none; } body { background: #fff; } body .ct-doc { padding: 0; margin: 0 auto; box-shadow: none; } }
+</style>
+</head>
+<body class="ct-print">
+<div class="bar"><span>Confira o contrato e clique em imprimir (ou salve em PDF).</span><button type="button" onclick="window.print()">🖨️ Imprimir</button></div>
+<div class="ct-doc" id="doc"><p>Carregando o contrato...</p></div>
+<script>
+  (function () {
+    var data = null;
+    try { data = window.opener && window.opener.__ctPrint; } catch (e) { /* ok */ }
+    var doc = document.getElementById('doc');
+    if (!data) { doc.innerHTML = '<p>Abra o contrato pelo painel do administrador e clique em Imprimir.</p>'; return; }
+    document.title = data.title || 'Contrato';
+    doc.innerHTML = data.html;
+    var imgs = Array.prototype.slice.call(document.images);
+    var ready = Promise.all(imgs.map(function (i) { return i.complete ? 0 : new Promise(function (r) { i.onload = i.onerror = r; }); }));
+    Promise.all([ready, document.fonts ? document.fonts.ready : 0]).then(function () { setTimeout(function () { window.print(); }, 400); });
+  })();
+</script>
+</body>
+</html>
